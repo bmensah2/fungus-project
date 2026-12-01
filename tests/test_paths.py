@@ -39,6 +39,7 @@ def test_a_read_only_program_folder_writes_into_the_users_own_folder(monkeypatch
     monkeypatch.setattr(os, "access", lambda path, mode: False)
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "data"))
+    monkeypatch.setenv("HOME", str(tmp_path / "data"))                  # macOS: ~/Library/Application Support
     assert paths.data_dir().startswith(str(tmp_path / "data"))
 
 

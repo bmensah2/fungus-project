@@ -77,7 +77,11 @@ def test_the_spec_leaves_out_training_code_and_keeps_a_small_set_of_files():
     text = open(os.path.join(ROOT, "packaging", "fungus_app.spec"), encoding="utf-8").read()
     for name in ("matplotlib", "torchvision", "sam2"):
         assert f'"{name}"' in text
-    assert os.path.isfile(os.path.join(ROOT, "packaging", "icon.ico")) and os.path.isfile(os.path.join(ROOT, "packaging", "icon.png"))
+    for name in ("icon.ico", "icon.png", "icon.icns"):
+        assert os.path.isfile(os.path.join(ROOT, "packaging", name)), name
+    with open(os.path.join(ROOT, "packaging", "icon.icns"), "rb") as fh:
+        assert fh.read(4) == b"icns"                       # a real macOS icon file: PyInstaller needs no conversion
+    assert 'sys.platform == "darwin"' in text and "icon.icns" in text
 
 
 def test_the_workflow_builds_all_three_systems():

@@ -8,7 +8,9 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
-ICON = os.path.join(SPECPATH, "icon.ico" if sys.platform.startswith("win") else "icon.png")
+# One ready-made icon file per system (PyInstaller would need Pillow to convert the PNG, and a build machine may not have it).
+ICON = os.path.join(SPECPATH, "icon.ico" if sys.platform.startswith("win") else
+                    "icon.icns" if sys.platform == "darwin" else "icon.png")
 
 # What the Fungus App never needs (training code, SAM, plots): left out to keep the download smaller.
 EXCLUDES = ["matplotlib", "tkinter", "sam2", "IPython", "jupyter", "notebook", "pytest", "pkg_resources", "setuptools", "jaraco", "torchvision",

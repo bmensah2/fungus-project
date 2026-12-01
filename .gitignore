@@ -1,0 +1,9 @@
+funlab/
+__pycache__/
+models/
+*.pt
+
+backup_*/
+dist/
+build/
+.pytest_cache/

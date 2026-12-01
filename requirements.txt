@@ -1,0 +1,9 @@
+# Fungus area measuring GUI - installed into its own .venv by setup_env.bat
+# (PyTorch and sam2 are installed by the script, in a separate step, so you can pick CPU or GPU)
+PyQt5>=5.15
+opencv-python>=4.8
+numpy>=1.26
+rawpy>=0.19
+pytest>=8
+matplotlib>=3.8
+tqdm>=4.66

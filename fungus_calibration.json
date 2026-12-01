@@ -1,0 +1,29 @@
+{
+  "dish_part": "base",
+  "base": {
+    "dish_diameter_mm": 86.0,
+    "image_width": 1400,
+    "image_height": 933,
+    "mm_per_pixel": 0.172,
+    "dish_diameter_px": 500.0,
+    "dish_center": [
+      720.5762626649506,
+      456.30211874601497
+    ],
+    "calibrated_on": "IMG_0001.JPG",
+    "dish_part": "base"
+  },
+  "lid": {
+    "dish_diameter_mm": 90.0,
+    "image_width": 1400,
+    "image_height": 933,
+    "mm_per_pixel": 0.17374517374517376,
+    "dish_diameter_px": 518.0,
+    "dish_center": [
+      760.1465215199579,
+      436.2116646461113
+    ],
+    "calibrated_on": "IMG_0002.JPG",
+    "dish_part": "lid"
+  }
+}

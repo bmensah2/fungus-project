@@ -1,0 +1,8 @@
+@echo off
+rem Starts the fungus GUI with the project's own environment.
+cd /d "%~dp0"
+if not exist "funlab\Scripts\python.exe" (
+    echo The environment is not set up yet - run setup_env.bat first.
+    exit /b 1
+)
+"funlab\Scripts\python.exe" -m apps.area_measure %*

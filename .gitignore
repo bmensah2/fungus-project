@@ -7,3 +7,4 @@ backup_*/
 dist/
 build/
 .pytest_cache/
+logs/

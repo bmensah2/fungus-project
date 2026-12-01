@@ -38,6 +38,7 @@ from fungus.ui.formulas_window import FormulasWindow
 from fungus.ui.image_view import ImageView
 from fungus.ui.result_badge import draw_badges
 from fungus.ui.theme import BG, DIM, GOOD, INFO, TEXT, WARN, apply_dark_theme, dark_title_bar
+from fungus.utils import applog
 from fungus.utils import settings as _settings
 from fungus.utils.paths import project_dir
 from fungus.workers.worker import Worker
@@ -703,8 +704,19 @@ class MainWindow(QMainWindow):
         help_menu = bar.addMenu("&Help")
         self.act_help = add(help_menu, "How to measure fungus area", lambda: self._show_help("howto"), "F1")
         self.act_help_general = add(help_menu, "General info", lambda: self._show_help("general"))
+        help_menu.addSeparator()
+        self.act_logs = add(help_menu, "Open the log folder", self._open_logs)
         self.overlay_window = OverlayWindow(self, self.params, self._overlay_changed)
         self._build_dish_window()
+
+    def _open_logs(self):
+        """Shows the folder with the log files (what the program did, and what went wrong when it crashed or hung)."""
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        folder = os.path.dirname(applog.path()) if applog.path() else applog.log_dir()
+        os.makedirs(folder, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+        self._say(f"Log files: {folder}", 8000)
 
     # ---------------------------------------------------------------- small helpers
     def _say(self, text: str, ms: int = 6000):
@@ -789,6 +801,7 @@ class MainWindow(QMainWindow):
         self.model_file, self.model_name = path, self.model_box.itemText(index)
         self.model_label.setText("Loading the model…")
         self.model_label.setStyleSheet(f"color:{DIM};")
+        applog.write(f"Loading the model {self.model_name}: {path}")
         self._tok["model"] = self.engine.submit(model_job, path)
 
     # ---------------------------------------------------------------- folders
@@ -1335,6 +1348,7 @@ class MainWindow(QMainWindow):
         self._measuring = True
         self._update_measure_enabled()
         self._say(f"Measuring {self.rel}…", 0)
+        applog.watch(f"Measure {self.rel} ({self.image.shape[1]}x{self.image.shape[0]}, model {self.model_name})")
         cal = self.cal if self._cal_applies() else None
         known = self._dish_cache.get(self._dishes_key())                  # None: not found yet, the job finds them
         self.engine.submit(measure_job, self.predictor, self.image, self.rel, cal, self._dish_mm(), self.params,
@@ -1361,6 +1375,7 @@ class MainWindow(QMainWindow):
             if token != self._tok["model"] or result["path"] != self.model_file:
                 return
             self.predictor = result["predictor"]
+            applog.write(f"Model loaded: {self.model_name} ({result['arch']}, {result['device']})")
             self._update_measure_enabled()
             self.model_label.setText(f"Model Loaded ({result['arch']}, {result['device']})")
             self.model_label.setStyleSheet(f"color:{GOOD};")
@@ -1368,6 +1383,8 @@ class MainWindow(QMainWindow):
         elif kind == "batch":
             self._batch_result(result)
         elif kind == "measure":
+            applog.unwatch(f"Measured {result['rel']}: {result['dishes']} dish(es), {result['area_px']:,} px"
+                           + (f"; {result['error']}" if result["error"] else ""))
             self._measuring = False
             self._update_measure_enabled()
             self._store_result(result)
@@ -1445,6 +1462,7 @@ class MainWindow(QMainWindow):
                        "params": copy.copy(self.params), "model": self.model_name, "save_dir": self.save_dir,
                        "image_dir": self.image_dir}
         self._measuring = True
+        applog.write(f"Measure All started: {len(names)} image(s), model {self.model_name}, Save folder {self.save_dir}")
         self.measure_all_btn.setText("Stop")
         self.progress.setRange(0, len(names))
         self.progress.setValue(0)
@@ -1467,6 +1485,7 @@ class MainWindow(QMainWindow):
             self._batch_finished()
             return
         rel = b["names"][b["i"]]
+        applog.watch(f"Measure All: {rel} ({b['i'] + 1} of {len(b['names'])})", 120.0)
         self.progress.setValue(b["i"])
         self._say(f"Measure All: measuring {rel} ({b['i'] + 1} of {len(b['names'])})…", 0)
         b["token"] = self.engine.submit(batch_job, self.predictor, os.path.join(b["image_dir"], rel), rel, b["cal"],
@@ -1478,6 +1497,7 @@ class MainWindow(QMainWindow):
         b = self._batch
         if b is None:
             return
+        applog.unwatch()
         b["i"] += 1
         b["done"] += 1
         self._store_result(result, result["shape"])
@@ -1499,6 +1519,9 @@ class MainWindow(QMainWindow):
 
     def _batch_finished(self):
         b, self._batch = self._batch, None
+        applog.unwatch(f"Measure All ended: {b['done']} of {len(b['names'])} measured"
+                       + (", stopped by the user" if b["stop"] else "") + (f", {len(b['failed'])} failed" if b["failed"] else "")
+                       + (f", error: {b['error']}" if b["error"] else ""))
         self._measuring = False
         self.progress.setVisible(False)
         self.measure_all_btn.setText("Measure All")
@@ -1524,6 +1547,8 @@ class MainWindow(QMainWindow):
         self._say(text, 20000)
 
     def _on_engine_failed(self, token: int, exc):
+        applog.unwatch()
+        applog.error("A background job failed", exc)
         if self._batch is not None and token == self._batch["token"]:
             self._batch_failed(exc)
             return
@@ -1546,6 +1571,8 @@ class MainWindow(QMainWindow):
             self.view.set_layer(core.overlay_layer(self._mask, self.params))
 
     def closeEvent(self, event):
+        applog.write("The window is being closed" + (" while Measure All was running" if self._batch is not None else "")
+                     + (" while an image was being measured" if self._measuring and self._batch is None else ""))
         if self._batch is not None:
             self._batch["stop"] = True
         self.cfg.setValue("geometry", self.saveGeometry())
@@ -1554,6 +1581,14 @@ class MainWindow(QMainWindow):
         for window in (self.overlay_window, self.dish_window, self.help_window, self.formulas):
             if window is not None:
                 window.close()
+        if getattr(sys, "frozen", False):
+            # Whatever blocks while the program shuts down (a thread still inside PyTorch, say), the process ends
+            # after a few seconds: a copy left running in the background would hold the model and slow the next start.
+            import threading
+            watchdog = threading.Timer(8.0, lambda: (applog.write("Shutdown took too long: the process was ended"),
+                                                     applog.finish(0), os._exit(0)))
+            watchdog.daemon = True
+            watchdog.start()
         for worker in (self.io, self.engine):
             worker.shutdown()
         super().closeEvent(event)
@@ -1564,4 +1599,12 @@ def main():
     apply_dark_theme(app)
     window = MainWindow()
     window.show()
-    sys.exit(app.exec_())
+    code = app.exec_()
+    applog.finish(code)
+    if getattr(sys, "frozen", False):
+        # A measuring thread may still be inside PyTorch: end the process now so that no copy of the program is left
+        # running in the background (a second start would then compete with it).
+        window.cfg.sync()
+        sys.stdout and sys.stdout.flush()
+        os._exit(code)
+    sys.exit(code)

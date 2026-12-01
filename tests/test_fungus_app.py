@@ -407,6 +407,29 @@ def test_a_model_file_that_cannot_be_read_says_so(win, tmp_path):
     assert win.predictor is None
 
 
+def test_the_log_says_what_the_program_did(win, models_one, folders, tmp_path, monkeypatch):
+    from fungus.utils import applog
+    monkeypatch.setattr(applog, "_file", None)
+    monkeypatch.setattr(applog, "_closed", False)
+    monkeypatch.setattr(applog, "_hooks", lambda: None)
+    monkeypatch.setattr("faulthandler.enable", lambda *_a, **_k: None)
+    monkeypatch.setattr("atexit.register", lambda *_a, **_k: None)
+    path = applog.start("Fungus App")
+    try:
+        ready(win, models_one, folders)
+        pick(win, 1)
+        win.measure_btn.click()
+        idle(win)
+        win.measure_all_btn.click()
+        idle(win)
+        content = open(path, encoding="utf-8").read()
+    finally:
+        applog._file.close()
+    assert "Model loaded: tiny" in content
+    assert "Started: Measure IMG_0002.png" in content and "Measured IMG_0002.png: 1 dish(es)" in content
+    assert "Measure All started: 3 image(s)" in content and "Measure All ended: 3 of 3 measured" in content
+
+
 def test_measuring_fills_the_table_the_csv_and_the_overlay(win, models_one, folders):
     pics, save = folders
     ready(win, models_one, folders)

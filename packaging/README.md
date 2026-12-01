@@ -135,6 +135,10 @@ folder `trained_model/<model name>/model.pt` there; to send the app without a mo
 * **Linux**: the computer needs the usual Qt libraries (`sudo apt install libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0`).
   Built on Ubuntu 22.04, so it runs on that and newer.
 * The built program runs on the CPU. Measuring one image takes a few seconds; Measure All simply goes through them one by one.
-* If it ever crashes, `fungus_app.log` in the user's data folder (Windows `%APPDATA%\Fungus`, macOS `~/Library/Application Support/Fungus`,
-  Linux `~/.local/share/Fungus`) holds what happened.
+* Every run writes a log file into a **`logs`** folder next to the program (`logs\fungus_app_<date>_<time>.log`; if that folder
+  cannot be written, into the user's data folder: Windows `%APPDATA%\Fungus\logs`, macOS `~/Library/Application Support/Fungus/logs`,
+  Linux `~/.local/share/Fungus/logs`). It lists what the program did (model loaded, each image measured, Measure All) and every error with
+  its details. If the program crashes hard, quits by itself or hangs, the log says where; a job that takes more than a minute
+  writes what every thread is doing into the log. The next start says at the top of its own log when the run before did not end
+  normally. The newest 20 logs are kept. **Help > Open the log folder** opens the folder. Send the newest log when something goes wrong.
 * The program remembers its settings (folders, overlay colour) per user, not in its own folder.

@@ -97,6 +97,8 @@ picture is a good one to add to the training data in Fungus Area Measure.</li>
 not the measured area.</li>
 <li>If fungus_area.csv is open in Excel it cannot be written: close it and press Measure again.</li>
 <li>Calibrate again whenever the picture size or the camera set-up changes.</li>
+<li>The program writes a log of every run into the <b>logs</b> folder next to it (<b>Help &gt; Open the log folder</b>): what it did
+and, if it crashes, quits by itself or hangs, what went wrong. Send the newest log file when you report a problem.</li>
 </ul>
 """
 

@@ -40,15 +40,21 @@ def test_the_launcher_runs_the_selftest_when_asked(tmp_path, monkeypatch):
 
 
 def test_a_program_without_a_console_writes_to_a_log_file(tmp_path, monkeypatch):
+    from fungus.utils import applog
     monkeypatch.setenv("FUNGUS_PROJECT_DIR", str(tmp_path))
-    monkeypatch.setattr("fungus.utils.paths.user_data_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(applog, "_file", None)
+    monkeypatch.setattr(applog, "_closed", False)
+    monkeypatch.setattr(applog, "_hooks", lambda: None)
+    monkeypatch.setattr("faulthandler.enable", lambda *_a, **_k: None)
+    monkeypatch.setattr("atexit.register", lambda *_a, **_k: None)
     monkeypatch.setattr(sys, "stdout", None)
     monkeypatch.setattr(sys, "stderr", None)
-    monkeypatch.setattr("faulthandler.enable", lambda *_a, **_k: None)
-    launch._log_to_file()
+    launch._start_log()
     print("hello from a windowed program")
     sys.stdout.flush()
-    assert "hello" in (tmp_path / "fungus_app.log").read_text(encoding="utf-8")
+    logs = list((tmp_path / "logs").glob("fungus_app_*.log"))
+    assert len(logs) == 1 and "hello from a windowed program" in logs[0].read_text(encoding="utf-8")
+    applog._file.close()
 
 
 def _build_script():
